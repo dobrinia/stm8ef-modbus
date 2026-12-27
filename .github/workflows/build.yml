@@ -14,10 +14,12 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install dependencies
+      - name: Install dependencies and stm8ef core
         run: |
           sudo apt-get update
           sudo apt-get install -y sdcc python3-serial git make gcc
+          git clone --depth=1 https://github.com stm8ef_core
+          cp -r stm8ef_core/* .
 
       - name: Build C0135 firmware
         run: |
