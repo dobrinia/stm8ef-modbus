@@ -1,80 +1,71 @@
-\ C0135 STM8 eForth MODBUS board code
+\ C0135 STM8 eForth MODBUS board code (Autonomous Toggle on Switch Change)
 
-( Hint for non-Forthers )
-\ - this and the above are comments
-\ - @ means "read" and ! means "write"
-\ - : means "compile", [ switches to "interpret", ] back and ; "end compile"
-\ - #require, \res, etc are e4thcom or codeload.py keywords
-
-\ load bus access control words for board C0135
 #include C0135/BUSCTRL
-
-\ compile MODBUS server and protocol words
 #require MBSERVER
-
-\ We need C0135 "read inputs" word
 #include C0135/IN@
-
-\ we're in RAM mode: load "scaffolding words"
 #require :NVM
 #require WIPE
 #require LOCK
 #require ULOCK
 #require 'IDLE
 
-\ define temporary constants
 $4000  CONSTANT  EE_NODE
 $4002  CONSTANT  EE_BAUD
 
-\ now compile to Flash ROM
-NVM
-  \ headerless code Preparation Handler
-  :NVM
-     IN@ inputs !
-  ;NVM ( xt-pre )  \ compile time: keep this eXecution Token on the stack
+\ Переменная для хранения прошлого состояния входов (для отслеживания переключения)
+VARIABLE last_in
 
-  \ headerless code Action Handler
+NVM
+  \ Обработчик фонового цикла (вызывается постоянно и перед ответом Modbus)
+  :NVM
+     IN@ DUP inputs !          \ Считать входы и обновить регистр Modbus inputs
+     DUP last_in @ XOR         \ Найти биты, которые изменились (вкл->выкл или выкл->вкл)
+     DUP IF                    \ Если хотя бы один выключатель переключили:
+       coils @ XOR             \ Инвертировать соответствующие реле (проходной режим)
+       DUP coils !             \ Обновить регистр Modbus coils (чтобы HA увидел изменение)
+       OUT!                    \ Физически переключить реле
+     ELSE
+       DROP
+     THEN
+     last_in !                 \ Запомнить текущее состояние входов
+  ;NVM ( xt-pre )
+
+  \ Обработчик команд от Home Assistant (Modbus Write Coil)
   :NVM
      coils @ OUT!
-  ;NVM ( xt-act )  \ and also this
+  ;NVM ( xt-act )
 
-  \ --- MODBUS server startup
+  \ --- Инициализация при старте платы
   : init ( -- )
-    \ register the xt (see above) as the MODBUS Action Handler
     ( xt-act ) LITERAL mbact !
     ( xt-pre ) LITERAL mbpre !
 
-    \ Holding C0135 key "S2" while start-up resets Node-ID and baud rate
+    \ Сброс ID на 1 при удержании кнопки S2 во время подачи питания
     BKEY IF
       ULOCK
-      1 EE_NODE !   \ 1 as Node-ID (holding register 0)
-      0 EE_BAUD !   \ default rate (holding register 1)
+      1 EE_NODE !
+      0 EE_BAUD !
       LOCK
-      \ defaults written - blink C0135 LED "D5" until key "S2" is released
       BEGIN
-        TIM 16 AND OUT! \ yes, this is a kludge ;-)
+        TIM 16 AND OUT!
         BKEY 0=
       UNTIL
     THEN
 
-    \ initialize C0135 inputs
     IN@INIT
-
-    \ initialize MODBUS "coils" and outputs
-    0 coils !  0 OUT!
+    IN@ DUP inputs ! last_in !  \ Запомнить начальное положение клавиш при старте
+    0 coils !  0 OUT!          \ При подаче питания все реле выключены
 
     EE_NODE @ DUP 0 256 WITHIN NOT IF
-      DROP 1  \ out of range - use default
+      DROP 1
     THEN
     ( n ) mbnode !
 
-    EE_BAUD @ ( #BR ) UARTISR
+    EE_BAUD @ UARTISR
+    [ ' MBPROTO ] LITERAL 'IDLE !
 
-    [ ' MBPROTO ( xt ) ] LITERAL 'IDLE !
-
-    ." STM8EF-MODBUS C0135" hi
+    ." STM8EF-MODBUS C0135 AUTO" hi
   ;
 
-  \ register initialization
   ' init 'BOOT !
 WIPE RAM
