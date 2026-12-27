@@ -14,9 +14,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build C0135 with Docker
+      - name: Install dependencies
         run: |
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work tg9541/stm8ef make BOARD=C0135
+          sudo apt-get update
+          sudo apt-get install -y sdcc python3-serial git make gcc
+
+      - name: Build C0135 firmware
+        run: |
+          make BOARD=C0135
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
