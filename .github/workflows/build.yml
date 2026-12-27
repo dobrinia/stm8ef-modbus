@@ -30,9 +30,11 @@ jobs:
           cp -rn core_repo/* modbus_repo/
           cd modbus_repo
           make BOARD=C0135
+          mkdir -p ../firmware_out
+          find . -name "*.ihx" -exec cp {} ../firmware_out/ \;
 
-- name: Upload firmware artifact
+      - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: C0135-firmware
-          path: modbus_repo/out/
+          path: firmware_out/
