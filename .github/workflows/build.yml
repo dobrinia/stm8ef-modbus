@@ -9,24 +9,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout C0135 repo
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          path: modbus_repo
 
-      - name: Install dependencies and stm8ef core
+      - name: Checkout stm8ef core
+        uses: actions/checkout@v4
+        with:
+          repository: TG9541/stm8ef
+          path: core_repo
+
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y sdcc python3-serial git make gcc
-          git clone --depth=1 https://github.com stm8ef_core
-          cp -r stm8ef_core/* .
+          sudo apt-get install -y sdcc python3-serial make gcc
 
       - name: Build C0135 firmware
         run: |
+          cp -rn core_repo/* modbus_repo/
+          cd modbus_repo
           make BOARD=C0135
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: C0135-firmware
-          path: out/C0135/C0135-forth.ihx
+          path: modbus_repo/out/C0135/C0135-forth.ihx
