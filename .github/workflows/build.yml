@@ -31,8 +31,8 @@ jobs:
           cd modbus_repo
           make BOARD=C0135
 
-      - name: Upload firmware artifact
+- name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: C0135-firmware
-          path: modbus_repo/out/C0135/C0135-forth.ihx
+          path: modbus_repo/out/
