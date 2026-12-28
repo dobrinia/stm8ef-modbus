@@ -1,5 +1,3 @@
-\ C0135 STM8 eForth MODBUS board code (Autonomous Toggle on Switch Change)
-
 #include C0135/BUSCTRL
 #require MBSERVER
 #include C0135/IN@
