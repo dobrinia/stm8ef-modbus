@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout C0135 repo
         uses: actions/checkout@v4
@@ -24,6 +24,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y sdcc sdcc-ucsim python3-serial make gcc
+          if [ ! -f /usr/bin/sstm8 ] && [ -f /usr/bin/ucsim_stm8 ]; then
+            sudo ln -s /usr/bin/ucsim_stm8 /usr/local/bin/sstm8
+          fi
 
       - name: Build C0135 firmware
         run: |
