@@ -23,15 +23,16 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y sdcc python3-serial make gcc
+          sudo apt-get install -y sdcc sdcc-ucsim python3-serial make gcc
 
       - name: Build C0135 firmware
         run: |
           cp -rn core_repo/* modbus_repo/
           cd modbus_repo
           make BOARD=C0135
+          make forth BOARD=C0135
           mkdir -p ../firmware_out
-          find . -name "*.ihx" -exec cp {} ../firmware_out/ \;
+          find . -name "*-forth.ihx" -exec cp {} ../firmware_out/ \;
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
