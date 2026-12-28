@@ -1,44 +1,66 @@
-name: Build C0135 Firmware
+\ C0135 STM8 eForth MODBUS board code (Autonomous Toggle on Switch Change)
 
-on:
-  push:
-    branches: [ master, main ]
-  workflow_dispatch:
+#include C0135/BUSCTRL
+#require MBSERVER
+#include C0135/IN@
+#require :NVM
+#require WIPE
+#require LOCK
+#require ULOCK
+#require 'IDLE
 
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout C0135 repo
-        uses: actions/checkout@v4
-        with:
-          path: modbus_repo
+$4000  CONSTANT  EE_NODE
+$4002  CONSTANT  EE_BAUD
 
-      - name: Checkout stm8ef core
-        uses: actions/checkout@v4
-        with:
-          repository: TG9541/stm8ef
-          path: core_repo
+NVM
+  VARIABLE last_in
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y sdcc sdcc-ucsim python3-serial make gcc
-          if [ ! -f /usr/bin/sstm8 ] && [ -f /usr/bin/ucsim_stm8 ]; then
-            sudo ln -s /usr/bin/ucsim_stm8 /usr/local/bin/sstm8
-          fi
+  :NVM
+     IN@ DUP inputs !
+     DUP last_in @ XOR
+     DUP IF
+       coils @ XOR
+       DUP coils !
+       OUT!
+     ELSE
+       DROP
+     THEN
+     last_in !
+  ;NVM ( xt-pre )
 
-      - name: Build C0135 firmware
-        run: |
-          cp -rn core_repo/* modbus_repo/
-          cd modbus_repo
-          make BOARD=C0135
-          make forth BOARD=C0135
-          mkdir -p ../firmware_out
-          find . -name "*-forth.ihx" -exec cp {} ../firmware_out/ \;
+  :NVM
+     coils @ OUT!
+  ;NVM ( xt-act )
 
-      - name: Upload firmware artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: C0135-firmware
-          path: firmware_out/
+  : init ( -- )
+    ( xt-act ) LITERAL mbact !
+    ( xt-pre ) LITERAL mbpre !
+
+    BKEY IF
+      ULOCK
+      1 EE_NODE !
+      0 EE_BAUD !
+      LOCK
+      BEGIN
+        TIM 16 AND OUT!
+        BKEY 0=
+      UNTIL
+    THEN
+
+    IN@INIT
+    IN@ DUP inputs ! last_in !
+    0 coils !  0 OUT!
+
+    EE_NODE @ DUP 0 256 WITHIN NOT IF
+      DROP 1
+    THEN
+    ( n ) mbnode !
+
+    EE_BAUD @ UARTISR
+    [ ' MBPROTO ] LITERAL 'IDLE !
+
+    ." STM8EF-MODBUS C0135 AUTO" hi
+  ;
+
+  ' init 'BOOT !
+WIPE RAM
