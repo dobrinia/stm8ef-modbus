@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y sdcc sdcc-ucsim python3-serial make gcc
+          sudo apt-get install -y sdcc sdcc-ucsim python3-serial make gcc srecord
           if [ ! -f /usr/bin/sstm8 ] && [ -f /usr/bin/ucsim_stm8 ]; then
             sudo ln -s /usr/bin/ucsim_stm8 /usr/local/bin/sstm8
           fi
@@ -32,7 +32,7 @@ jobs:
         run: |
           cp -rn core_repo/* modbus_repo/
           cd modbus_repo
-          sed -i 's/grep -E/grep -iE/g; s/grep /grep -i /g' tools/simload.sh
+          sed -i 's/di /dch /g' tools/simload.sh
           make BOARD=C0135
           make forth BOARD=C0135
           ls -lh out/C0135/
