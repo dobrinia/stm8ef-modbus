@@ -32,10 +32,12 @@ jobs:
         run: |
           cp -rn core_repo/* modbus_repo/
           cd modbus_repo
+          sed -i 's/grep -E/grep -iE/g; s/grep /grep -i /g' tools/simload.sh
           make BOARD=C0135
           make forth BOARD=C0135
+          ls -lh out/C0135/
           mkdir -p ../firmware_out
-          find . -name "*-forth.ihx" -exec cp {} ../firmware_out/ \;
+          cp out/C0135/C0135-forth.ihx ../firmware_out/
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
