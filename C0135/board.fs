@@ -12,35 +12,30 @@
 $4000  CONSTANT  EE_NODE
 $4002  CONSTANT  EE_BAUD
 
-\ Переменная для хранения прошлого состояния входов (для отслеживания переключения)
-VARIABLE last_in
-
 NVM
-  \ Обработчик фонового цикла (вызывается постоянно и перед ответом Modbus)
+  VARIABLE last_in
+
   :NVM
-     IN@ DUP inputs !          \ Считать входы и обновить регистр Modbus inputs
-     DUP last_in @ XOR         \ Найти биты, которые изменились (вкл->выкл или выкл->вкл)
-     DUP IF                    \ Если хотя бы один выключатель переключили:
-       coils @ XOR             \ Инвертировать соответствующие реле (проходной режим)
-       DUP coils !             \ Обновить регистр Modbus coils (чтобы HA увидел изменение)
-       OUT!                    \ Физически переключить реле
+     IN@ DUP inputs !
+     DUP last_in @ XOR
+     DUP IF
+       coils @ XOR
+       DUP coils !
+       OUT!
      ELSE
        DROP
      THEN
-     last_in !                 \ Запомнить текущее состояние входов
+     last_in !
   ;NVM ( xt-pre )
 
-  \ Обработчик команд от Home Assistant (Modbus Write Coil)
   :NVM
      coils @ OUT!
   ;NVM ( xt-act )
 
-  \ --- Инициализация при старте платы
   : init ( -- )
     ( xt-act ) LITERAL mbact !
     ( xt-pre ) LITERAL mbpre !
 
-    \ Сброс ID на 1 при удержании кнопки S2 во время подачи питания
     BKEY IF
       ULOCK
       1 EE_NODE !
@@ -53,8 +48,8 @@ NVM
     THEN
 
     IN@INIT
-    IN@ DUP inputs ! last_in !  \ Запомнить начальное положение клавиш при старте
-    0 coils !  0 OUT!          \ При подаче питания все реле выключены
+    IN@ DUP inputs ! last_in !
+    0 coils !  0 OUT!
 
     EE_NODE @ DUP 0 256 WITHIN NOT IF
       DROP 1
