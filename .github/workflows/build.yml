@@ -32,7 +32,7 @@ jobs:
         run: |
           cp -rn core_repo/* modbus_repo/
           cd modbus_repo
-          sed -i 's/di /dch /g' tools/simload.sh
+          cat tools/simload.sh
           make BOARD=C0135
           make forth BOARD=C0135
           ls -lh out/C0135/
